@@ -78,6 +78,8 @@ public interface ITeam {
 
     /**
      * Get alive team members.
+     * 
+     * @return list of team members
      */
     List<Player> getMembers();
 
