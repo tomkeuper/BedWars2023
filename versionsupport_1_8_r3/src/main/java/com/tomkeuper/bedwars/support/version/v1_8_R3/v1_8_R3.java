@@ -180,6 +180,11 @@ public class v1_8_R3 extends VersionSupport {
     }
 
     @Override
+    public boolean isStrippable(Material type) {
+        return false;
+    }
+
+    @Override
     public boolean isBow(ItemStack itemStack) {
         if (CraftItemStack.asNMSCopy(itemStack) == null) return false;
         if (CraftItemStack.asNMSCopy(itemStack).getItem() == null) return false;
