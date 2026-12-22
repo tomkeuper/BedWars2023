@@ -232,6 +232,12 @@ public class v1_17_R1 extends VersionSupport {
     }
 
     @Override
+    public boolean isStrippable(Material type) {
+        if (type == null || type.toString().startsWith("STRIPPED_")) return false;
+        return Tag.LOGS.isTagged(type);
+    }
+
+    @Override
     public boolean isBow(org.bukkit.inventory.ItemStack itemStack) {
         if (CraftItemStack.asNMSCopy(itemStack) == null) return false;
         if (CraftItemStack.asNMSCopy(itemStack).getItem() == null) return false;

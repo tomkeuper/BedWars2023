@@ -179,6 +179,12 @@ public class v26_1 extends VersionSupport {
     }
 
     @Override
+    public boolean isStrippable(Material type) {
+        if (type == null || type.toString().startsWith("STRIPPED_")) return false;
+        return Tag.LOGS.isTagged(type) || type == Material.BAMBOO_BLOCK;
+    }
+
+    @Override
     public boolean isBow(org.bukkit.inventory.ItemStack itemStack) {
         var i = getItem(itemStack);
         if (null == i) return false;
