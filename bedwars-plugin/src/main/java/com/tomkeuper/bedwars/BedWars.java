@@ -90,6 +90,7 @@ import com.tomkeuper.bedwars.shop.ShopManager;
 import com.tomkeuper.bedwars.shop.quickbuy.PlayerQuickBuyCache;
 import com.tomkeuper.bedwars.sidebar.BoardManager;
 import com.tomkeuper.bedwars.stats.StatsManager;
+import com.tomkeuper.bedwars.support.adventure.MessageAudiences;
 import com.tomkeuper.bedwars.support.citizens.CitizensListener;
 import com.tomkeuper.bedwars.support.citizens.JoinNPC;
 import com.tomkeuper.bedwars.support.papi.PAPISupport;
@@ -107,7 +108,6 @@ import com.tomkeuper.bedwars.utils.SlimLogger;
 import de.dytanic.cloudnet.wrapper.Wrapper;
 import io.github.slimjar.app.builder.ApplicationBuilder;
 import me.neznamy.tab.api.TabAPI;
-import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
 import org.bukkit.*;
@@ -152,7 +152,7 @@ public class BedWars extends JavaPlugin {
     public static ShopCache shopCache;
     public static StatsManager statsManager;
     public static BedWars plugin;
-    private BukkitAudiences adventure;
+    private MessageAudiences adventure;
     public static VersionSupport nms;
 
     private static Party partyManager = new NoParty();
@@ -326,7 +326,7 @@ public class BedWars extends JavaPlugin {
             return;
         }
 
-        this.adventure = BukkitAudiences.create(this);
+        this.adventure = new MessageAudiences(this);
 
         nms.registerVersionListeners();
 
@@ -1271,7 +1271,7 @@ public class BedWars extends JavaPlugin {
         return itemHandlers;
     }
 
-    public BukkitAudiences adventure() {
+    public MessageAudiences adventure() {
         return this.adventure;
     }
 }
