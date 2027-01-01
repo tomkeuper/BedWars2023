@@ -4,11 +4,12 @@ dependencies {
     compileOnly('org.spigotmc:spigot:26.1.2-R0.1-SNAPSHOT') {
         exclude group: 'commons-lang', module: 'commons-lang'
     }
-    compileOnly 'com.saicone.rtag:rtag:1.5.18'
+    // RTag 1.5.18 + fix for saicone/rtag#15 + 26.4 support; use 1.5.19 once it is released
+    compileOnly 'com.saicone.rtag:rtag:f078394add'
     // Other modules
-    compileOnly 'com.saicone.rtag:rtag-block:1.5.18'
-    compileOnly 'com.saicone.rtag:rtag-entity:1.5.18'
-    compileOnly 'com.saicone.rtag:rtag-item:1.5.18'
+    compileOnly 'com.saicone.rtag:rtag-block:f078394add'
+    compileOnly 'com.saicone.rtag:rtag-entity:f078394add'
+    compileOnly 'com.saicone.rtag:rtag-item:f078394add'
 }
 
 // Minecraft 26.x requires Java 25
