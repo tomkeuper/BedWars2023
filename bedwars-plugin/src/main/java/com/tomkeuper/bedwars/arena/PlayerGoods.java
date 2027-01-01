@@ -41,19 +41,23 @@ class PlayerGoods {
     private int level, foodLevel;
     private double health, healthscale;
     private float exp;
-    private HashMap<ItemStack, Integer> items = new HashMap<>();
+    private HashMap<Integer, ItemStack> items = new HashMap<>();
     private List<PotionEffect> potions = new ArrayList<>();
     private ItemStack[] armor;
-    private HashMap<ItemStack, Integer> enderchest = new HashMap<>();
+    private HashMap<Integer, ItemStack> enderchest = new HashMap<>();
     private GameMode gamemode;
     private boolean allowFlight, flying;
     private String displayName, tabName;
 
     PlayerGoods(Player p, boolean prepare){
-        this(p, prepare, false);
+        this(p, prepare, false, false);
     }
 
     PlayerGoods(Player p, boolean prepare, boolean rejoin) {
+        this(p, prepare, rejoin, false);
+    }
+
+    private PlayerGoods(Player p, boolean prepare, boolean rejoin, boolean allowDuringRejoin) {
         BedWars.debug("Creating PlayerGoods for player " + p.getUniqueId() + " rejoin: " + rejoin + ".");
         // Do not overwrite an existing snapshot
         if (hasGoods(p)) {
@@ -61,15 +65,12 @@ class PlayerGoods {
             return;
         }
 
-        // Rejoin/in-game safety: avoid snapshotting (and avoid touching inventories) during rejoin or in-game phases
+        // Rejoin/in-game safety: avoid snapshotting (and avoid touching inventories) while actively playing
         try {
-            boolean isRejoin = ReJoin.exists(p);
+            boolean isRejoin = !allowDuringRejoin && ReJoin.exists(p);
             com.tomkeuper.bedwars.api.arena.IArena currentArena = Arena.getArenaByPlayer(p);
-            boolean inGamePhase = false;
-            if (currentArena != null) {
-                inGamePhase = currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.playing
-                        || currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.starting;
-            }
+            boolean inGamePhase = currentArena != null
+                    && currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.playing;
             if (isRejoin || inGamePhase) {
                 BedWars.debug("Skipping PlayerGoods creation for " + p.getName() + " due to rejoin/in-game detection.");
                 return;
@@ -84,30 +85,38 @@ class PlayerGoods {
         this.healthscale = p.getHealthScale();
         this.foodLevel = p.getFoodLevel();
         playerGoods.put(p.getUniqueId(), this);
-        int x = 0;
-        for (ItemStack i : p.getInventory()) {
-            if (i != null) {
-                if (i.getType() != Material.AIR) {
-                    items.put(i, x);
+        ItemStack[] invContents = p.getInventory().getContents();
+        if (invContents != null) {
+            for (int x = 0; x < invContents.length; x++) {
+                ItemStack i = invContents[x];
+                if (i != null && i.getType() != Material.AIR) {
+                    items.put(x, i.clone());
                 }
             }
-            x++;
         }
         for (PotionEffect ef : p.getActivePotionEffects()) {
             potions.add(ef);
             if (prepare) p.removePotionEffect(ef.getType());
         }
-        armor = p.getInventory().getArmorContents();
+        ItemStack[] armorContents = p.getInventory().getArmorContents();
+        if (armorContents != null) {
+            armor = new ItemStack[armorContents.length];
+            for (int i = 0; i < armorContents.length; i++) {
+                if (armorContents[i] != null) {
+                    armor[i] = armorContents[i].clone();
+                }
+            }
+        }
 
         if (!rejoin) {
-            int x2 = 0;
-            for (ItemStack i : p.getEnderChest()) {
-                if (i != null) {
-                    if (i.getType() != Material.AIR) {
-                        enderchest.put(i, x2);
+            ItemStack[] ecContents = p.getEnderChest().getContents();
+            if (ecContents != null) {
+                for (int x2 = 0; x2 < ecContents.length; x2++) {
+                    ItemStack i = ecContents[x2];
+                    if (i != null && i.getType() != Material.AIR) {
+                        enderchest.put(x2, i.clone());
                     }
                 }
-                x2++;
             }
         }
 
@@ -141,7 +150,7 @@ class PlayerGoods {
     /**
      * Safely create a PlayerGoods snapshot when needed.
      * - Returns existing snapshot if present.
-     * - Skips creation during rejoin or in-game phases.
+     * - Skips creation during rejoin or active playing phases.
      * - Otherwise creates and returns a new snapshot.
      */
     static PlayerGoods createIfNeeded(Player p, boolean prepare) {
@@ -152,16 +161,13 @@ class PlayerGoods {
             return existing;
         }
 
-        // Rejoin/in-game detection
+        // Rejoin/in-game detection (starting is a pre-game lobby state where new players still join)
         boolean skip;
         try {
             boolean isRejoin = ReJoin.exists(p);
             com.tomkeuper.bedwars.api.arena.IArena currentArena = Arena.getArenaByPlayer(p);
-            boolean inGamePhase = false;
-            if (currentArena != null) {
-                inGamePhase = currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.playing
-                        || currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.starting;
-            }
+            boolean inGamePhase = currentArena != null
+                    && currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.playing;
             skip = isRejoin || inGamePhase;
         } catch (Throwable t) {
             skip = false; // be conservative and allow snapshot if detection failed
@@ -174,6 +180,34 @@ class PlayerGoods {
 
         // Safe to create a new snapshot
         return new PlayerGoods(p, prepare);
+    }
+
+    /**
+     * Safely create a PlayerGoods snapshot when a player is rejoining an ongoing arena
+     * from outside the arena (before being re-added to Arena#arenaByPlayer).
+     */
+    static PlayerGoods createForReJoin(Player p, boolean prepare) {
+        PlayerGoods existing = getPlayerGoods(p);
+        if (existing != null) {
+            BedWars.debug("PlayerGoods already exists for " + p.getName() + ", returning existing snapshot.");
+            return existing;
+        }
+
+        boolean inGamePhase;
+        try {
+            com.tomkeuper.bedwars.api.arena.IArena currentArena = Arena.getArenaByPlayer(p);
+            inGamePhase = currentArena != null
+                    && currentArena.getStatus() == com.tomkeuper.bedwars.api.arena.GameState.playing;
+        } catch (Throwable t) {
+            inGamePhase = false;
+        }
+
+        if (inGamePhase) {
+            BedWars.debug("Skipping PlayerGoods snapshot creation on rejoin for " + p.getName() + " (already in playing arena).");
+            return null;
+        }
+
+        return new PlayerGoods(p, prepare, false, true);
     }
 
     /**
@@ -199,10 +233,25 @@ class PlayerGoods {
      * restore player
      */
     void restore() {
+        restore(uuid != null ? Bukkit.getPlayer(uuid) : null);
+    }
+
+    /**
+     * restore player using a direct Player reference when available (e.g. during disconnect)
+     */
+    void restore(Player target) {
+        if (uuid == null) return;
         BedWars.debug("Restoring PlayerGoods for player " + uuid.toString());
-        Player player = Bukkit.getPlayer(uuid);
-        if (player == null) return;
-        playerGoods.remove(player.getUniqueId());
+        Player player = target != null ? target : Bukkit.getPlayer(uuid);
+        playerGoods.remove(uuid);
+        if (player == null) {
+            uuid = null;
+            items = null;
+            potions = null;
+            armor = null;
+            enderchest = null;
+            return;
+        }
 
 
         for (PotionEffect pf : player.getActivePotionEffects()) {
@@ -222,8 +271,8 @@ class PlayerGoods {
         player.setFoodLevel(foodLevel);
 
         if (!items.isEmpty()) {
-            for (Map.Entry<ItemStack, Integer> entry : items.entrySet()) {
-                player.getInventory().setItem(entry.getValue(), entry.getKey());
+            for (Map.Entry<Integer, ItemStack> entry : items.entrySet()) {
+                player.getInventory().setItem(entry.getKey(), entry.getValue().clone());
             }
             player.updateInventory();
             items.clear();
@@ -236,8 +285,8 @@ class PlayerGoods {
         }
         player.getEnderChest().clear();
         if (!enderchest.isEmpty()) {
-            for (Map.Entry<ItemStack, Integer> entry : enderchest.entrySet()) {
-                player.getEnderChest().setItem(entry.getValue(), entry.getKey());
+            for (Map.Entry<Integer, ItemStack> entry : enderchest.entrySet()) {
+                player.getEnderChest().setItem(entry.getKey(), entry.getValue().clone());
             }
             enderchest.clear();
         }
@@ -246,10 +295,10 @@ class PlayerGoods {
         player.setAllowFlight(allowFlight);
         player.setFlying(flying);
 
-        if (!displayName.equals(player.getDisplayName())) {
+        if (displayName != null && !displayName.equals(player.getDisplayName())) {
             player.setDisplayName(displayName);
         }
-        if (!tabName.equals(player.getPlayerListName())) {
+        if (tabName != null && !tabName.equals(player.getPlayerListName())) {
             player.setPlayerListName(tabName);
         }
 

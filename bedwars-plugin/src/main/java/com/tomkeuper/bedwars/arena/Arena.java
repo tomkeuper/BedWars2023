@@ -630,6 +630,7 @@ public class Arena implements IArena {
                 PlayerGoods.createIfNeeded(p, true);
                 playerLocation.put(p, p.getLocation());
             }
+            p.getEnderChest().clear();
             PaperSupport.teleportC(p, getWaitingLocation(), PlayerTeleportEvent.TeleportCause.PLUGIN);
 
             sendPreGameCommandItems(p);
@@ -670,10 +671,6 @@ public class Arena implements IArena {
                 //}
             }
         }, 17L);
-
-        if (getServerType() == ServerType.BUNGEE) {
-            p.getEnderChest().clear();
-        }
 
         if (getPlayers().size() >= getMaxPlayers()) {
             if (startingTask != null) {
@@ -733,6 +730,7 @@ public class Arena implements IArena {
                 }
                 setArenaByPlayer(p, this);
             }
+            p.getEnderChest().clear();
 
             BoardManager.getInstance().giveTabFeatures(p, this, false);
             nms.setCollide(p, this, false);
@@ -994,6 +992,7 @@ public class Arena implements IArena {
             this.sendToMainLobby(p);
 
         } else if (getServerType() == ServerType.BUNGEE) {
+            p.getEnderChest().clear();
             Misc.moveToLobbyOrKick(p, this, true);
             return;
         } else {
@@ -1003,7 +1002,9 @@ public class Arena implements IArena {
         // Clear shop holo's for leaving players.
         String iso = Language.getPlayerLanguage(p).getIso();
         List<ShopHolo> holos = shopHolosIso.getOrDefault(iso, Collections.emptyList());
-        for (ShopHolo holo : holos) holo.clearForPlayer(p);
+        for (ShopHolo holo : holos) {
+            if (holo != null) holo.clearForPlayer(p);
+        }
 
         for (IGenerator o : getOreGenerators()) {
             HashMap<String, IGenHolo> genHolos = o.getLanguageHolograms();
@@ -1018,13 +1019,14 @@ public class Arena implements IArena {
         /* restore player inventory */
         PlayerGoods pg = PlayerGoods.getPlayerGoods(p);
         if (pg == null) {
+            p.getEnderChest().clear();
             // if there is no previous backup of the inventory send lobby items if multi arena
             if (BedWars.getServerType() == ServerType.MULTIARENA) {
                 // Send items
                 Arena.sendLobbyCommandItems(p);
             }
         } else {
-            pg.restore();
+            pg.restore(p);
         }
         playerLocation.remove(p);
         for (PotionEffect pf : p.getActivePotionEffects()) {
@@ -1152,7 +1154,9 @@ public class Arena implements IArena {
         // Clear shop holo's for leaving players.
         String iso = Language.getPlayerLanguage(p).getIso();
         List<ShopHolo> holos = shopHolosIso.getOrDefault(iso, Collections.emptyList());
-        for (ShopHolo holo : holos) holo.clearForPlayer(p);
+        for (ShopHolo holo : holos) {
+            if (holo != null) holo.clearForPlayer(p);
+        }
 
         for (PotionEffect pf : p.getActivePotionEffects()) {
             p.removePotionEffect(pf.getType());
@@ -1161,13 +1165,14 @@ public class Arena implements IArena {
         /* restore player inventory */
         PlayerGoods pg = PlayerGoods.getPlayerGoods(p);
         if (pg == null) {
+            p.getEnderChest().clear();
             // if there is no previous backup of the inventory send lobby items if multi arena
             if (BedWars.getServerType() == ServerType.MULTIARENA) {
                 // Send items
                 Arena.sendLobbyCommandItems(p);
             }
         } else {
-            pg.restore();
+            pg.restore(p);
         }
         if (getServerType() == ServerType.BUNGEE) {
             Misc.moveToLobbyOrKick(p, this, true);
@@ -1259,15 +1264,15 @@ public class Arena implements IArena {
         for (Player on : spectators) {
             BedWars.plugin.adventure().player(on).sendMessage(ChatFormatting.parseLegacyMini(getMsg(on, Messages.COMMAND_REJOIN_PLAYER_RECONNECTED).replace("%bw_playername%", p.getName()).replace("%bw_player%", p.getDisplayName()).replace("%bw_on%", String.valueOf(getPlayers().size())).replace("%bw_max%", String.valueOf(getMaxPlayers()))));
         }
-        setArenaByPlayer(p, this);
-        /* save player inventory etc */
+        /* save player inventory etc before marking player as in-arena */
         if (BedWars.getServerType() != ServerType.BUNGEE) {
-            // no need to backup inventory because it's empty
-            //new PlayerGoods(p, true, true);
+            PlayerGoods.createForReJoin(p, true);
             playerLocation.put(p, p.getLocation());
         }
+        setArenaByPlayer(p, this);
         PaperSupport.teleportC(p, getSpectatorLocation(), PlayerTeleportEvent.TeleportCause.PLUGIN);
         p.getInventory().clear();
+        reJoin.restoreEnderChest(p);
 
         //restore items before re-spawning in team
         ShopCache sc = ShopCache.getInstance().getShopCache(p.getUniqueId());

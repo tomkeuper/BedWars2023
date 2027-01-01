@@ -33,7 +33,9 @@ import com.tomkeuper.bedwars.shop.ShopCache;
 import com.google.gson.JsonObject;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -51,6 +53,7 @@ public class ReJoin {
     private ITeam bwt;
     private ReJoinTask task = null;
     private final ArrayList<ShopCache.CachedItem> permanentsAndNonDowngradables = new ArrayList<>();
+    private ItemStack[] enderChestContents;
 
     private static final List<ReJoin> reJoinList = new ArrayList<>();
 
@@ -71,6 +74,15 @@ public class ReJoin {
         BedWars.debug("Created ReJoin for " + player.getName() + " " + player.getUniqueId() + " at " + arena.getArenaName());
         if (bwt.getMembers().isEmpty()) task = new ReJoinTask(arena, bwt);
         this.permanentsAndNonDowngradables.addAll(cachedArmor);
+        ItemStack[] rawEnderChest = player.getEnderChest().getContents();
+        if (rawEnderChest != null) {
+            this.enderChestContents = new ItemStack[rawEnderChest.length];
+            for (int i = 0; i < rawEnderChest.length; i++) {
+                if (rawEnderChest[i] != null && rawEnderChest[i].getType() != Material.AIR) {
+                    this.enderChestContents[i] = rawEnderChest[i].clone();
+                }
+            }
+        }
 
         if (BedWars.autoscale) {
             JsonObject json = new JsonObject();
@@ -154,11 +166,27 @@ public class ReJoin {
     }
 
     /**
+     * Restore the player's saved in-game ender chest contents for this rejoin session.
+     */
+    public void restoreEnderChest(@NotNull Player player) {
+        player.getEnderChest().clear();
+        if (enderChestContents == null) return;
+        int size = player.getEnderChest().getSize();
+        for (int i = 0; i < enderChestContents.length && i < size; i++) {
+            ItemStack item = enderChestContents[i];
+            if (item != null && item.getType() != Material.AIR) {
+                player.getEnderChest().setItem(i, item.clone());
+            }
+        }
+    }
+
+    /**
      * Destroy data and rejoin possibility
      */
     public void destroy(boolean destroyTeam) {
         BedWars.debug("ReJoin destroy for " + player.toString());
         reJoinList.remove(this);
+        enderChestContents = null;
         if (BedWars.getRedisConnection() != null){
             JsonObject json = new JsonObject();
             json.addProperty("type", "RD");
