@@ -1,6 +1,7 @@
 dependencies {
     compileOnly project(':bedwars-api')
     compileOnly project(':versionsupport_v26_1')
+    compileOnly project(':versionsupport_v26_2')
     compileOnly('org.spigotmc:spigot:26.3-R0.1-SNAPSHOT') {
         exclude group: 'commons-lang', module: 'commons-lang'
     }

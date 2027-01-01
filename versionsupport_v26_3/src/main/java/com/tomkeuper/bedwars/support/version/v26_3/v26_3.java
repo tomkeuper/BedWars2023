@@ -21,17 +21,12 @@
 package com.tomkeuper.bedwars.support.version.v26_3;
 
 import com.tomkeuper.bedwars.api.arena.generator.IGeneratorAnimation;
-import com.tomkeuper.bedwars.support.version.v26_1.v26_1;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.tomkeuper.bedwars.support.version.v26_2.v26_2;
 import org.bukkit.Tag;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.plugin.Plugin;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-
-public class v26_3 extends v26_1 {
+public class v26_3 extends v26_2 {
 
     public v26_3(Plugin plugin, String name) {
         super(plugin, name);
@@ -41,32 +36,6 @@ public class v26_3 extends v26_1 {
     public boolean isAxe(org.bukkit.inventory.ItemStack itemStack) {
         if (itemStack == null) return false;
         return Tag.ITEMS_AXES.isTagged(itemStack.getType());
-    }
-
-    @Override
-    public void registerTntWhitelist(float endStoneBlast, float glassBlast) {
-        try {
-            Field field = BlockBehaviour.class.getDeclaredField("explosionResistance");
-            field.setAccessible(true);
-            field.set(Blocks.END_STONE, endStoneBlast);
-            field.set(Blocks.OBSIDIAN, glassBlast);
-            field.set(Blocks.GLASS, glassBlast);
-
-            var coloredGlass = new ArrayList<>(Blocks.STAINED_GLASS.asList());
-            coloredGlass.add(Blocks.GLASS);
-            coloredGlass.forEach(
-                    glass -> {
-                        try {
-                            field.set(glass, glassBlast);
-                        } catch (IllegalAccessException e) {
-                            throw new RuntimeException(e);
-                        }
-                    }
-            );
-        } catch (NoSuchFieldException | IllegalAccessException e) {
-            //noinspection CallToPrintStackTrace
-            e.printStackTrace();
-        }
     }
 
     @Override
