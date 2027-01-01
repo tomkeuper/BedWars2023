@@ -167,6 +167,11 @@ public abstract class VersionSupport {
     public abstract boolean isAxe(ItemStack itemStack);
 
     /**
+     * Check if the material can be stripped by an axe
+     */
+    public abstract boolean isStrippable(Material type);
+
+    /**
      * Check if item-stack is bow
      */
     public abstract boolean isBow(ItemStack itemStack);

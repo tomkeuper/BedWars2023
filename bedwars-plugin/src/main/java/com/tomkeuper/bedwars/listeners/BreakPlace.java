@@ -59,15 +59,10 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.material.Bed;
-import org.bukkit.metadata.MetadataValueAdapter;
-import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.util.*;
-import java.util.logging.Logger;
 
 import static com.tomkeuper.bedwars.BedWars.*;
 import static com.tomkeuper.bedwars.api.language.Language.getMsg;
@@ -238,6 +233,40 @@ public class BreakPlace implements Listener {
                     //return;
                 }
             }
+        }
+    }
+
+    @EventHandler
+    public void onStripInteract(PlayerInteractEvent e) {
+
+        Player p = e.getPlayer();
+
+        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+
+        Block clicked = e.getClickedBlock();
+        if (clicked == null) return;
+        if (!nms.isStrippable(clicked.getType())) return;
+
+        ItemStack item = e.getItem();
+        if (item == null) return;
+        if (!nms.isAxe(item)) return;
+
+        // check for lobby build session
+        if (BedWars.getServerType() == ServerType.MULTIARENA
+                && p.getWorld().getName().equalsIgnoreCase(BedWars.getLobbyWorld())) {
+            if (!isBuildSession(p)) {
+                e.setCancelled(true);
+            }
+            return;
+        }
+
+        IArena arena = Arena.getArenaByPlayer(p);
+        if (arena == null) return;
+        if (arena.getStatus() != GameState.playing
+                || arena.isSpectator(p)
+                || arena.getRespawnSessions().containsKey(p)
+                || !arena.isAllowMapBreak()) {
+            e.setCancelled(true);
         }
     }
 
